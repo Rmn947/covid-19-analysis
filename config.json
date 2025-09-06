@@ -1,0 +1,49 @@
+{
+  "data_dir": "data",
+  "viz_output_dir": "output/visualizations",
+  "model_output_dir": "output/models",
+  "results_output_dir": "output/results",
+  "datasets_to_load": ["global_daily", "global_deaths", "global_recovered"],
+  "target_countries": [
+    "US",
+    "China",
+    "Italy",
+    "Spain",
+    "Germany",
+    "France",
+    "Iran",
+    "United Kingdom",
+    "Switzerland",
+    "Turkey",
+    "South Korea",
+    "Japan",
+    "India",
+    "Brazil"
+  ],
+  "analysis_options": {
+    "run_eda": true,
+    "create_visualizations": true,
+    "run_ml_analysis": true,
+    "export_results": true
+  },
+  "ml_options": {
+    "target_column": "Cases",
+    "test_size": 0.2,
+    "forecast_days": 30,
+    "lag_days": [1, 3, 7, 14, 21],
+    "rolling_windows": [3, 7, 14, 30]
+  },
+  "visualization_options": {
+    "figure_size": [12, 8],
+    "dpi": 300,
+    "color_palette": "husl",
+    "save_format": "png"
+  },
+  "preprocessing_options": {
+    "missing_value_strategy": "smart",
+    "transform_to_long": true,
+    "add_daily_changes": true,
+    "add_time_features": true,
+    "aggregate_by_country": false
+  }
+}

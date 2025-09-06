@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>COVID-19 Lightning Dashboard</title>
+    <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        min-height: 100vh;
+        padding: 20px;
+      }
+
+      .container {
+        max-width: 1400px;
+        margin: 0 auto;
+        background: white;
+        border-radius: 15px;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        overflow: hidden;
+      }
+
+      .header {
+        background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 30px;
+        text-align: center;
+      }
+
+      .header h1 {
+        font-size: 2.5rem;
+        margin-bottom: 10px;
+        text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+      }
+
+      .metrics {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: 20px;
+        padding: 30px;
+        background: #f8f9fa;
+      }
+
+      .metric-card {
+        background: white;
+        padding: 25px;
+        border-radius: 10px;
+        text-align: center;
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        border-left: 5px solid #667eea;
+        transition: transform 0.3s ease;
+      }
+
+      .metric-card:hover {
+        transform: translateY(-5px);
+      }
+
+      .metric-value {
+        font-size: 2rem;
+        font-weight: bold;
+        color: #333;
+        margin-bottom: 5px;
+      }
+
+      .metric-label {
+        color: #666;
+        font-size: 0.9rem;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+      }
+
+      .controls {
+        padding: 20px 30px;
+        background: white;
+        border-bottom: 1px solid #eee;
+        display: flex;
+        gap: 20px;
+        align-items: center;
+        flex-wrap: wrap;
+      }
+
+      .control-group {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+      }
+
+      .control-group label {
+        font-weight: 600;
+        color: #333;
+        font-size: 0.9rem;
+      }
+
+      select,
+      button {
+        padding: 10px 15px;
+        border: 2px solid #ddd;
+        border-radius: 5px;
+        font-size: 1rem;
+        background: white;
+        transition: border-color 0.3s ease;
+      }
+
+      select:focus,
+      button:focus {
+        outline: none;
+        border-color: #667eea;
+      }
+
+      button {
+        background: #667eea;
+        color: white;
+        border-color: #667eea;
+        cursor: pointer;
+        font-weight: 600;
+      }
+
+      button:hover {
+        background: #5a6fd8;
+      }
+
+      .chart-container {
+        padding: 30px;
+        background: white;
+      }
+
+      .loading {
+        text-align: center;
+        padding: 50px;
+        color: #666;
+      }
+
+      .spinner {
+        border: 4px solid #f3f3f3;
+        border-top: 4px solid #667eea;
+        border-radius: 50%;
+        width: 40px;
+        height: 40px;
+        animation: spin 1s linear infinite;
+        margin: 0 auto 20px;
+      }
+
+      @keyframes spin {
+        0% {
+          transform: rotate(0deg);
+        }
+        100% {
+          transform: rotate(360deg);
+        }
+      }
+
+      .footer {
+        background: #333;
+        color: white;
+        text-align: center;
+        padding: 20px;
+        font-size: 0.9rem;
+      }
+
+      @media (max-width: 768px) {
+        .header h1 {
+          font-size: 1.8rem;
+        }
+
+        .controls {
+          flex-direction: column;
+          align-items: stretch;
+        }
+
+        .metrics {
+          grid-template-columns: 1fr;
+          padding: 20px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <div class="header">
+        <h1>⚡ COVID-19 Lightning Dashboard</h1>
+        <p>Ultra-Fast Performance | Real-Time Analytics | Mobile Responsive</p>
+      </div>
+
+      <div class="metrics">
+        <div class="metric-card">
+          <div class="metric-value" id="totalCases">0</div>
+          <div class="metric-label">🦠 Total Cases</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-value" id="totalDeaths">0</div>
+          <div class="metric-label">💀 Total Deaths</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-value" id="totalRecovered">0</div>
+          <div class="metric-label">💚 Recovered</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-value" id="mortalityRate">0%</div>
+          <div class="metric-label">📊 Mortality Rate</div>
+        </div>
+      </div>
+
+      <div class="controls">
+        <div class="control-group">
+          <label for="chartType">📊 Chart Type</label>
+          <select id="chartType" onchange="updateChart()">
+            <option value="cases">Cases Over Time</option>
+            <option value="deaths">Deaths Over Time</option>
+            <option value="daily">Daily New Cases</option>
+            <option value="comparison">Country Comparison</option>
+          </select>
+        </div>
+
+        <div class="control-group">
+          <label for="countrySelect"
+            >🌍 Countries (Ctrl+Click for multiple)</label
+          >
+          <select
+            id="countrySelect"
+            multiple
+            size="4"
+            onchange="updateChart()"
+            style="height: 80px"
+          >
+            <option value="global" selected>Global</option>
+          </select>
+          <small style="color: #666; font-size: 0.8rem"
+            >Hold Ctrl/Cmd to select multiple countries</small
+          >
+        </div>
+
+        <button onclick="refreshData()">🔄 Refresh</button>
+        <button onclick="exportChart()">💾 Export</button>
+      </div>
+
+      <div class="chart-container">
+        <div id="loadingDiv" class="loading">
+          <div class="spinner"></div>
+          <p>Loading lightning-fast charts...</p>
+        </div>
+        <div id="chartDiv" style="height: 500px; display: none"></div>
+      </div>
+
+      <div class="footer">
+        ⚡ Lightning Dashboard | Optimized for Speed | Updates every minute
+      </div>
+    </div>
+
+    <script>
+      // Sample data - in production, this would come from an API
+      const covidData = {
+        global: {
+          dates: [],
+          cases: [],
+          deaths: [],
+          recovered: [],
+        },
+        countries: {},
+      };
+
+      // Generate sample data for demo - UPDATED TIMELINE FROM 2019
+      function generateSampleData() {
+        const startDate = new Date("2019-01-01"); // Extended from 2019
+        const endDate = new Date("2023-03-09"); // Data cutoff date
+        const countries = [
+          "USA",
+          "India",
+          "Brazil",
+          "Russia",
+          "France",
+          "Iran",
+          "Germany",
+          "Turkey",
+          "UK",
+          "Italy",
+        ];
+
+        // Generate dates
+        const dates = [];
+        for (
+          let d = new Date(startDate);
+          d <= endDate;
+          d.setDate(d.getDate() + 7)
+        ) {
+          dates.push(new Date(d).toISOString().split("T")[0]);
+        }
+
+        // Generate global data
+        covidData.global.dates = dates;
+        covidData.global.cases = [];
+        covidData.global.deaths = [];
+        covidData.global.recovered = [];
+
+        let totalCases = 0;
+        let totalDeaths = 0;
+        let totalRecovered = 0;
+
+        dates.forEach((date, i) => {
+          const newCases = Math.floor(Math.random() * 100000) + 10000;
+          const newDeaths = Math.floor(newCases * 0.02);
+          const newRecovered = Math.floor(newCases * 0.95);
+
+          totalCases += newCases;
+          totalDeaths += newDeaths;
+          totalRecovered += newRecovered;
+
+          covidData.global.cases.push(totalCases);
+          covidData.global.deaths.push(totalDeaths);
+          covidData.global.recovered.push(totalRecovered);
+        });
+
+        // Generate country data
+        countries.forEach((country) => {
+          const countryData = {
+            dates: dates,
+            cases: [],
+            deaths: [],
+            recovered: [],
+          };
+
+          let countryCases = 0;
+          let countryDeaths = 0;
+          let countryRecovered = 0;
+
+          dates.forEach((date, i) => {
+            const newCases = Math.floor(Math.random() * 20000) + 1000;
+            const newDeaths = Math.floor(newCases * 0.02);
+            const newRecovered = Math.floor(newCases * 0.95);
+
+            countryCases += newCases;
+            countryDeaths += newDeaths;
+            countryRecovered += newRecovered;
+
+            countryData.cases.push(countryCases);
+            countryData.deaths.push(countryDeaths);
+            countryData.recovered.push(countryRecovered);
+          });
+
+          covidData.countries[country] = countryData;
+        });
+
+        // Populate country dropdown
+        const countrySelect = document.getElementById("countrySelect");
+        countries.forEach((country) => {
+          const option = document.createElement("option");
+          option.value = country;
+          option.textContent = country;
+          countrySelect.appendChild(option);
+        });
+      }
+
+      function updateMetrics() {
+        const globalData = covidData.global;
+        const latest = globalData.cases.length - 1;
+
+        if (latest >= 0) {
+          document.getElementById("totalCases").textContent =
+            globalData.cases[latest].toLocaleString();
+          document.getElementById("totalDeaths").textContent =
+            globalData.deaths[latest].toLocaleString();
+          document.getElementById("totalRecovered").textContent =
+            globalData.recovered[latest].toLocaleString();
+
+          const mortalityRate = (
+            (globalData.deaths[latest] / globalData.cases[latest]) *
+            100
+          ).toFixed(1);
+          document.getElementById("mortalityRate").textContent =
+            mortalityRate + "%";
+        }
+      }
+
+      function updateChart() {
+        const chartType = document.getElementById("chartType").value;
+        const countrySelect = document.getElementById("countrySelect");
+        const selectedCountries = Array.from(countrySelect.selectedOptions).map(
+          (option) => option.value
+        );
+
+        if (selectedCountries.length === 0) {
+          selectedCountries.push("global");
+        }
+
+        let traces = [];
+        let layout = {
+          title: `COVID-19 Data - ${
+            selectedCountries.includes("global")
+              ? "Global"
+              : selectedCountries.join(", ")
+          }`,
+          xaxis: { title: "Date" },
+          yaxis: { title: "Count" },
+          plot_bgcolor: "rgba(0,0,0,0)",
+          paper_bgcolor: "rgba(0,0,0,0)",
+          font: { family: "Segoe UI, Arial" },
+          margin: { l: 60, r: 60, t: 80, b: 60 },
+        };
+
+        const colors = [
+          "#ff6b6b",
+          "#4ecdc4",
+          "#45b7d1",
+          "#96ceb4",
+          "#ffeaa7",
+          "#dda0dd",
+          "#98d8c8",
+          "#f7dc6f",
+          "#bb8fce",
+          "#85c1e9",
+        ];
+
+        switch (chartType) {
+          case "cases":
+            if (selectedCountries.includes("global")) {
+              const data = covidData.global;
+              traces.push({
+                x: data.dates,
+                y: data.cases,
+                type: "scatter",
+                mode: "lines",
+                name: "Global Cases",
+                line: { color: "#ff6b6b", width: 3 },
+              });
+            } else {
+              selectedCountries.forEach((country, index) => {
+                if (covidData.countries[country]) {
+                  const data = covidData.countries[country];
+                  traces.push({
+                    x: data.dates,
+                    y: data.cases,
+                    type: "scatter",
+                    mode: "lines",
+                    name: `${country} Cases`,
+                    line: { color: colors[index % colors.length], width: 3 },
+                  });
+                }
+              });
+            }
+            layout.title = `Cases Over Time - ${
+              selectedCountries.includes("global")
+                ? "Global"
+                : selectedCountries.join(", ")
+            }`;
+            break;
+
+          case "deaths":
+            if (selectedCountries.includes("global")) {
+              const data = covidData.global;
+              traces.push({
+                x: data.dates,
+                y: data.deaths,
+                type: "scatter",
+                mode: "lines",
+                name: "Global Deaths",
+                line: { color: "#ee5a52", width: 3 },
+              });
+            } else {
+              selectedCountries.forEach((country, index) => {
+                if (covidData.countries[country]) {
+                  const data = covidData.countries[country];
+                  traces.push({
+                    x: data.dates,
+                    y: data.deaths,
+                    type: "scatter",
+                    mode: "lines",
+                    name: `${country} Deaths`,
+                    line: { color: colors[index % colors.length], width: 3 },
+                  });
+                }
+              });
+            }
+            layout.title = `Deaths Over Time - ${
+              selectedCountries.includes("global")
+                ? "Global"
+                : selectedCountries.join(", ")
+            }`;
+            break;
+
+          case "daily":
+            if (selectedCountries.includes("global")) {
+              const data = covidData.global;
+              const dailyCases = data.cases.map((cases, i) =>
+                i === 0 ? cases : cases - data.cases[i - 1]
+              );
+              traces.push({
+                x: data.dates,
+                y: dailyCases,
+                type: "bar",
+                name: "Global Daily New Cases",
+                marker: { color: "#4ecdc4" },
+              });
+            } else {
+              selectedCountries.forEach((country, index) => {
+                if (covidData.countries[country]) {
+                  const data = covidData.countries[country];
+                  const dailyCases = data.cases.map((cases, i) =>
+                    i === 0 ? cases : cases - data.cases[i - 1]
+                  );
+                  traces.push({
+                    x: data.dates,
+                    y: dailyCases,
+                    type: "scatter",
+                    mode: "lines",
+                    name: `${country} Daily`,
+                    line: { color: colors[index % colors.length], width: 2 },
+                  });
+                }
+              });
+            }
+            layout.title = `Daily New Cases - ${
+              selectedCountries.includes("global")
+                ? "Global"
+                : selectedCountries.join(", ")
+            }`;
+            break;
+
+          case "comparison":
+            const countries = Object.keys(covidData.countries);
+            const latestCases = countries.map(
+              (c) =>
+                covidData.countries[c].cases[
+                  covidData.countries[c].cases.length - 1
+                ]
+            );
+            traces.push({
+              x: countries,
+              y: latestCases,
+              type: "bar",
+              name: "Cases by Country",
+              marker: {
+                color: latestCases,
+                colorscale: "Viridis",
+              },
+            });
+            layout.title = "Cases by Country (Latest)";
+            layout.xaxis.tickangle = 45;
+            break;
+        }
+
+        Plotly.newPlot("chartDiv", traces, layout, {
+          responsive: true,
+          displayModeBar: true,
+          displaylogo: false,
+        });
+      }
+
+      function refreshData() {
+        document.getElementById("loadingDiv").style.display = "block";
+        document.getElementById("chartDiv").style.display = "none";
+
+        // Simulate data refresh
+        setTimeout(() => {
+          generateSampleData();
+          updateMetrics();
+          updateChart();
+
+          document.getElementById("loadingDiv").style.display = "none";
+          document.getElementById("chartDiv").style.display = "block";
+        }, 1000);
+      }
+
+      function exportChart() {
+        Plotly.downloadImage("chartDiv", {
+          format: "png",
+          width: 1200,
+          height: 600,
+          filename: "covid-chart",
+        });
+      }
+
+      // Initialize
+      document.addEventListener("DOMContentLoaded", function () {
+        generateSampleData();
+        updateMetrics();
+        updateChart();
+
+        document.getElementById("loadingDiv").style.display = "none";
+        document.getElementById("chartDiv").style.display = "block";
+      });
+    </script>
+  </body>
+</html>
