@@ -1,16 +1,3 @@
-"""
-COVID-19 Data Analysis - Main Entry Point
-
-This script serves as the main entry point for the COVID-19 data analysis pipeline.
-It orchestrates the entire analysis workflow from data loading to machine learning.
-
-Usage:
-    python main.py [--config config.json] [--country COUNTRY] [--quick]
-
-Author: Your Name
-Date: September 2025
-"""
-
 import argparse
 import json
 import logging
@@ -43,13 +30,7 @@ logger = logging.getLogger(__name__)
 
 
 class COVID19AnalysisPipeline:
-    """
-    Main pipeline class that orchestrates the entire COVID-19 data analysis workflow.
-    
-    This class coordinates data loading, preprocessing, analysis, visualization,
-    and machine learning to provide a comprehensive analysis of COVID-19 data.
-    """
-    
+
     def __init__(self, config: Optional[Dict] = None):
         """
         Initialize the analysis pipeline.
@@ -422,13 +403,13 @@ class COVID19AnalysisPipeline:
             duration = end_time - start_time
             
             logger.info(f"Full pipeline completed successfully in {duration}")
-            print(f"\n🎉 COVID-19 Analysis Pipeline Completed Successfully! 🎉")
-            print(f"⏱️  Total execution time: {duration}")
-            print(f"📊 Check the 'output' directory for all results and visualizations")
+            print(f"\n COVID-19 Analysis Pipeline Completed Successfully! ")
+            print(f"  Total execution time: {duration}")
+            print(f" Check the 'output' directory for all results and visualizations")
             
         except Exception as e:
             logger.error(f"Pipeline failed: {e}")
-            print(f"\n❌ Pipeline failed: {e}")
+            print(f"\n Pipeline failed: {e}")
             print("Check the log file for detailed error information.")
 
 
@@ -483,7 +464,7 @@ def main():
         try:
             import subprocess, sys as _sys
             app_path = os.path.join(os.path.dirname(__file__), 'streamlit_app.py')
-            print("📊 Launching Streamlit dashboard in a new process...")
+            print("Launching Streamlit dashboard in a new process...")
             subprocess.run([_sys.executable, '-m', 'streamlit', 'run', app_path], check=False)
             return
         except Exception as e:
@@ -493,11 +474,11 @@ def main():
     # Initialize and run pipeline
     pipeline = COVID19AnalysisPipeline(config)
 
-    print("🦠 COVID-19 Data Analysis Pipeline Starting...")
+    print(" COVID-19 Data Analysis Pipeline Starting...")
     print("=" * 50)
 
     if args.quick:
-        print("🚀 Running in QUICK mode (ML analysis will be skipped)")
+        print(" Running in QUICK mode (ML analysis will be skipped)")
 
     pipeline.run_full_pipeline(quick_mode=args.quick)
 
